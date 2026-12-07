@@ -87,10 +87,9 @@ type Model struct {
 	// same audio. It is never saved: by the next run the page may be closed.
 	pageMuted bool
 	page      pageWatch
-	// confirmingReveal holds a request to leave anonymous mode until the user
-	// confirms it, since a stray key would enter rooms under the account.
-	confirmingReveal bool
-	revealYes        bool
+	// confirm, if set, is a yes/no dialog drawn over the screen that takes
+	// every key until it is answered.
+	confirm *confirmDialog
 }
 
 // New builds the interface. initialRoom, if non-zero, overrides the saved room.
@@ -396,8 +395,8 @@ func (m *Model) handleSessionEvent(event any) tea.Cmd {
 }
 
 func (m *Model) handleKey(msg tea.KeyMsg) tea.Cmd {
-	if m.confirmingReveal {
-		return m.handleRevealKey(msg)
+	if m.confirm != nil {
+		return m.handleConfirmKey(msg)
 	}
 	switch m.screen {
 	case screenRooms:
@@ -569,8 +568,8 @@ func (m *Model) View() string {
 	default:
 		view = m.mainView()
 	}
-	if m.confirmingReveal {
-		view = overlay(view, m.revealView(), m.width, m.height)
+	if m.confirm != nil {
+		view = overlay(view, m.confirm.view(), m.width, m.height)
 	}
 	return indent(view, marginX)
 }

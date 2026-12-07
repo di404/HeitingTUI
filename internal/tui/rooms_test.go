@@ -119,7 +119,7 @@ func TestLeavingAnonymousNeedsConfirmation(t *testing.T) {
 	}
 	for _, key := range []tea.KeyMsg{runes("n"), {Type: tea.KeyEnter}} {
 		m.handleKey(key)
-		if !m.cfg.Anonymous || hasLogin(m.client) || m.confirmingReveal {
+		if !m.cfg.Anonymous || hasLogin(m.client) || m.confirm != nil {
 			t.Fatalf("%q did not cancel", key)
 		}
 		m.handleKey(runes("n"))
@@ -134,7 +134,7 @@ func TestLeavingAnonymousNeedsConfirmation(t *testing.T) {
 	}
 
 	m.handleKey(runes("n"))
-	if !m.cfg.Anonymous || m.confirmingReveal {
+	if !m.cfg.Anonymous || m.confirm != nil {
 		t.Fatal("entering anonymous mode asked for confirmation")
 	}
 }
@@ -182,5 +182,30 @@ func TestAddingRoomSelectsItWithoutJoining(t *testing.T) {
 	}
 	if m.sortedRooms()[m.rooms.cursor].ID != 9 {
 		t.Fatal("new room not selected")
+	}
+}
+
+func TestDeletingRoomNeedsConfirmation(t *testing.T) {
+	m := newSavedRoomModel(t)
+	m.Init()
+	target := m.sortedRooms()[m.rooms.cursor].ID
+
+	m.handleKey(runes("d"))
+	if len(m.cfg.Rooms) != 2 {
+		t.Fatal("deleted without confirming")
+	}
+	if view := m.View(); !strings.Contains(view, "删除直播间「b」？") || !strings.Contains(view, "a 添加") {
+		t.Fatal("confirmation not drawn over the room list")
+	}
+	for _, key := range []tea.KeyMsg{runes("n"), {Type: tea.KeyEsc}, {Type: tea.KeyEnter}} {
+		m.handleKey(key)
+		if len(m.cfg.Rooms) != 2 || m.confirm != nil || m.screen != screenRooms {
+			t.Fatalf("%q did not cancel", key)
+		}
+		m.handleKey(runes("d"))
+	}
+	m.handleKey(runes("y"))
+	if len(m.cfg.Rooms) != 1 || m.cfg.Rooms[0].ID == target {
+		t.Fatalf("rooms %v", m.cfg.Rooms)
 	}
 }

@@ -137,10 +137,16 @@ func (m *Model) handleRoomsKey(msg tea.KeyMsg) tea.Cmd {
 		return m.fetchRoomStatuses()
 	case "d", "x":
 		if m.rooms.cursor < len(rooms) {
-			target := rooms[m.rooms.cursor].ID
-			m.cfg.Rooms = slices.DeleteFunc(m.cfg.Rooms, func(r config.Room) bool { return r.ID == target })
-			m.rooms.cursor = min(m.rooms.cursor, max(len(m.cfg.Rooms)-1, 0))
-			return m.saveConfig()
+			room := rooms[m.rooms.cursor]
+			name := room.Name
+			if name == "" {
+				name = fmt.Sprint(room.ID)
+			}
+			m.ask("删除直播间「"+truncate(name, 24)+"」？", func() tea.Cmd {
+				m.cfg.Rooms = slices.DeleteFunc(m.cfg.Rooms, func(r config.Room) bool { return r.ID == room.ID })
+				m.rooms.cursor = min(m.rooms.cursor, max(len(m.cfg.Rooms)-1, 0))
+				return m.saveConfig()
+			})
 		}
 	case "enter":
 		if m.rooms.cursor < len(rooms) {
